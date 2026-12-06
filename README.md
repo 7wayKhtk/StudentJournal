@@ -20,6 +20,17 @@ The old v0.25 tables used classification counts without creating actual groups a
 
 C++17 compiler required. No external C++ libraries. Generated executables, build folders and large datasets are ignored by Git.
 
+### Windows Forms checkpoint
+
+Use the Visual Studio 2022 Developer Command Prompt with the **Desktop development with C++** workload, **C++/CLI support for v143 build tools**, and the **.NET Framework 4.8 targeting pack** installed. Run these commands from the repository root:
+
+```bat
+msbuild winforms\StudentGradeCalculator.WinForms.vcxproj /t:Build /p:Configuration=Release /p:Platform=x64
+build-winforms\Release\StudentGradeCalculator.WinForms.exe
+```
+
+Open **Help → About** to see the application name and version. Use **File → Exit** to close the window.
+
 ### Unix / Make
 
 ```sh
