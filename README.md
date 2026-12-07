@@ -29,7 +29,7 @@ msbuild winforms\StudentGradeCalculator.WinForms.vcxproj /t:Build /p:Configurati
 build-winforms\Release\StudentGradeCalculator.WinForms.exe
 ```
 
-Open **Help → About** to see the application name and version. Use **File → Exit** to close the window.
+Choose **File → Open…** and select `students.txt` to view its records in the read-only text box. Canceling the file dialog leaves the current text in place. Open **Help → About** to see the application name and version. Use **File → Exit** to close the window.
 
 ### Unix / Make
 
