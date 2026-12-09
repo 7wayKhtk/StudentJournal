@@ -33,6 +33,8 @@ Choose **File → Open…** and select `students.txt` to view its records in the
 
 Choose **Calculate → Homework Average** or **Calculate → Homework Median** to see each student's final grade in input order. Choose **File → Save Results…** to select a separate text file for the displayed report.
 
+Choose **File → Save Input As…** to save the loaded student records as a separate UTF-8 text file. This command remains available while the grade report is displayed.
+
 ### Unix / Make
 
 ```sh

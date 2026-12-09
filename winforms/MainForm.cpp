@@ -19,6 +19,11 @@ public:
         openItem->Click += gcnew EventHandler(this, &MainForm::OpenInputFile);
         fileMenu->DropDownItems->Add(openItem);
 
+        saveInputItem = gcnew ToolStripMenuItem("Save &Input As...");
+        saveInputItem->Enabled = false;
+        saveInputItem->Click += gcnew EventHandler(this, &MainForm::SaveInput);
+        fileMenu->DropDownItems->Add(saveInputItem);
+
         saveResultsItem = gcnew ToolStripMenuItem("Save &Results...");
         saveResultsItem->Enabled = false;
         saveResultsItem->Click += gcnew EventHandler(this, &MainForm::SaveResults);
@@ -61,6 +66,7 @@ private:
     literal String^ TextFileFilter = "Text files (*.txt)|*.txt|All files (*.*)|*.*";
     TextBox^ displayTextBox;
     ToolStripMenuItem^ calculateMenu;
+    ToolStripMenuItem^ saveInputItem;
     ToolStripMenuItem^ saveResultsItem;
     String^ inputPath;
     String^ inputText;
@@ -82,6 +88,7 @@ private:
             inputText = openedText;
             resultText = nullptr;
             calculateMenu->Enabled = true;
+            saveInputItem->Enabled = true;
             saveResultsItem->Enabled = false;
         } catch (IOException^ error) {
             ShowError("Open File", error->Message);
@@ -122,8 +129,17 @@ private:
         }
     }
 
+    void SaveInput(Object^, EventArgs^) {
+        SaveTextFile("Save Input As", inputText->Replace("\n", Environment::NewLine));
+    }
+
     void SaveResults(Object^, EventArgs^) {
+        SaveTextFile("Save Results", resultText);
+    }
+
+    void SaveTextFile(String^ title, String^ content) {
         SaveFileDialog dialog;
+        dialog.Title = title;
         dialog.Filter = TextFileFilter;
         dialog.DefaultExt = "txt";
         dialog.RestoreDirectory = true;
@@ -135,25 +151,25 @@ private:
             auto destination = Path::GetFullPath(dialog.FileName);
             if (String::Equals(destination, Path::GetFullPath(inputPath),
                                StringComparison::OrdinalIgnoreCase)) {
-                ShowError("Save Results", "Choose a different file for the results.");
+                ShowError(title, "Choose a separate destination to keep the open input file intact.");
                 return;
             }
-            WriteResults(destination);
+            WriteTextFile(destination, content);
         } catch (IOException^ error) {
-            ShowError("Save Results", error->Message);
+            ShowError(title, error->Message);
         } catch (UnauthorizedAccessException^ error) {
-            ShowError("Save Results", error->Message);
+            ShowError(title, error->Message);
         }
     }
 
-    void WriteResults(String^ destination) {
+    void WriteTextFile(String^ destination, String^ content) {
         bool overwrite = File::Exists(destination);
         auto temporary = Path::Combine(Path::GetDirectoryName(destination), Path::GetRandomFileName());
         auto stream = File::Open(temporary, FileMode::CreateNew, FileAccess::Write, FileShare::None);
         try {
             {
                 StreamWriter writer(stream);
-                writer.Write(resultText);
+                writer.Write(content);
             }
             if (overwrite) {
                 File::Replace(temporary, destination, nullptr);
