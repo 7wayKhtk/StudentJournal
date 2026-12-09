@@ -1,6 +1,8 @@
 #include "Student.h"
 #include <algorithm>
 #include <cstdlib>
+#include <iomanip>
+#include <sstream>
 #include <stdexcept>
 
 Student::Student()
@@ -112,4 +114,36 @@ void Student::setExam(int grade) {
     if (grade < 1 || grade > 10)
         throw std::invalid_argument("Exam grade must be between 1 and 10.");
     exam = grade;
+}
+
+const char studentResultHeader[] = "# name surname homeworkCount grades... exam finalGrade\n";
+
+bool parseStudentRecord(const std::string& line, std::size_t lineNumber, Student& student) {
+    if (line.find_first_not_of(" \t\r") == std::string::npos) return false;
+    std::istringstream record(line);
+    std::string extra;
+    if (!(record >> student) || (record >> extra))
+        throw std::runtime_error("Invalid student record on line " + std::to_string(lineNumber));
+    return true;
+}
+
+void writeStudentResult(std::ostream& output, const Student& student, bool useMedian) {
+    output << student << ' ' << std::fixed << std::setprecision(2)
+           << student.calculateFinalGrade(useMedian) << '\n';
+}
+
+std::string makeGradeReport(std::istream& input, bool useMedian) {
+    std::ostringstream report;
+    report << studentResultHeader;
+    Student student;
+    std::string line;
+    std::size_t lineNumber = 0;
+    while (std::getline(input, line)) {
+        ++lineNumber;
+        if (parseStudentRecord(line, lineNumber, student))
+            writeStudentResult(report, student, useMedian);
+    }
+    if (input.bad()) throw std::runtime_error("Error reading student data.");
+    if (!report) throw std::runtime_error("Error preparing student results.");
+    return report.str();
 }

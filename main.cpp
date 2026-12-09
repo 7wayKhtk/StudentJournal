@@ -93,13 +93,9 @@ Container readStudents(const string& filename) {
     size_t lineNumber = 0;
     while (getline(in, line)) {
         ++lineNumber;
-        if (line.find_first_not_of(" \t\r") == string::npos) continue;
-        istringstream record(line);
         Student student;
-        string extra;
-        if (!(record >> student) || (record >> extra))
-            throw runtime_error("Invalid student record on line " + to_string(lineNumber));
-        students.push_back(student);
+        if (parseStudentRecord(line, lineNumber, student))
+            students.push_back(student);
     }
     if (in.bad()) throw runtime_error("Error reading " + filename);
     return students;
@@ -176,9 +172,9 @@ template <typename Container>
 void writeGroup(const string& filename, const Container& students, bool median) {
     ofstream out(filename);
     if (!out) throw runtime_error("Cannot create " + filename);
-    out << "# name surname homeworkCount grades... exam finalGrade\n";
+    out << studentResultHeader;
     for (const Student& student : students)
-        out << student << ' ' << fixed << setprecision(2) << student.calculateFinalGrade(median) << '\n';
+        writeStudentResult(out, student, median);
     out.close();
     if (!out) throw runtime_error("Error writing " + filename);
 }

@@ -31,6 +31,8 @@ build-winforms\Release\StudentGradeCalculator.WinForms.exe
 
 Choose **File → Open…** and select `students.txt` to view its records in the read-only text box. Canceling the file dialog leaves the current text in place. Open **Help → About** to see the application name and version. Use **File → Exit** to close the window.
 
+Choose **Calculate → Homework Average** or **Calculate → Homework Median** to see each student's final grade in input order. Choose **File → Save Results…** to select a separate text file for the displayed report.
+
 ### Unix / Make
 
 ```sh

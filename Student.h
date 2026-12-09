@@ -1,6 +1,7 @@
 #ifndef STUDENT_H
 #define STUDENT_H
 
+#include <cstddef>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -35,5 +36,11 @@ public:
     double getHomeworkMedian() const;
     int getExam() const;
 };
+
+extern const char studentResultHeader[];
+
+bool parseStudentRecord(const std::string& line, std::size_t lineNumber, Student& student);
+void writeStudentResult(std::ostream& output, const Student& student, bool useMedian);
+std::string makeGradeReport(std::istream& input, bool useMedian);
 
 #endif

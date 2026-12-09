@@ -1,5 +1,11 @@
+#include "../Student.h"
+#include <sstream>
+#include <stdexcept>
+
 using namespace System;
 using namespace System::IO;
+using namespace System::Runtime::InteropServices;
+using namespace System::Text;
 using namespace System::Windows::Forms;
 
 ref class MainForm sealed : public Form {
@@ -13,9 +19,23 @@ public:
         openItem->Click += gcnew EventHandler(this, &MainForm::OpenInputFile);
         fileMenu->DropDownItems->Add(openItem);
 
+        saveResultsItem = gcnew ToolStripMenuItem("Save &Results...");
+        saveResultsItem->Enabled = false;
+        saveResultsItem->Click += gcnew EventHandler(this, &MainForm::SaveResults);
+        fileMenu->DropDownItems->Add(saveResultsItem);
+
         auto exitItem = gcnew ToolStripMenuItem("E&xit");
         exitItem->Click += gcnew EventHandler(this, &MainForm::Exit);
         fileMenu->DropDownItems->Add(exitItem);
+
+        calculateMenu = gcnew ToolStripMenuItem("&Calculate");
+        calculateMenu->Enabled = false;
+        auto averageItem = gcnew ToolStripMenuItem("Homework &Average");
+        averageItem->Click += gcnew EventHandler(this, &MainForm::CalculateAverage);
+        calculateMenu->DropDownItems->Add(averageItem);
+        auto medianItem = gcnew ToolStripMenuItem("Homework &Median");
+        medianItem->Click += gcnew EventHandler(this, &MainForm::CalculateMedian);
+        calculateMenu->DropDownItems->Add(medianItem);
 
         auto helpMenu = gcnew ToolStripMenuItem("&Help");
         auto aboutItem = gcnew ToolStripMenuItem("&About");
@@ -23,45 +43,131 @@ public:
         helpMenu->DropDownItems->Add(aboutItem);
 
         menu->Items->Add(fileMenu);
+        menu->Items->Add(calculateMenu);
         menu->Items->Add(helpMenu);
 
-        inputTextBox = gcnew TextBox();
-        inputTextBox->Multiline = true;
-        inputTextBox->ReadOnly = true;
-        inputTextBox->WordWrap = false;
-        inputTextBox->ScrollBars = ScrollBars::Both;
-        inputTextBox->Dock = DockStyle::Fill;
-        Controls->Add(inputTextBox);
+        displayTextBox = gcnew TextBox();
+        displayTextBox->Multiline = true;
+        displayTextBox->ReadOnly = true;
+        displayTextBox->WordWrap = false;
+        displayTextBox->ScrollBars = ScrollBars::Both;
+        displayTextBox->Dock = DockStyle::Fill;
+        Controls->Add(displayTextBox);
         Controls->Add(menu);
         MainMenuStrip = menu;
     }
 
 private:
-    TextBox^ inputTextBox;
+    literal String^ TextFileFilter = "Text files (*.txt)|*.txt|All files (*.*)|*.*";
+    TextBox^ displayTextBox;
+    ToolStripMenuItem^ calculateMenu;
+    ToolStripMenuItem^ saveResultsItem;
+    String^ inputPath;
+    String^ inputText;
+    String^ resultText;
 
     void OpenInputFile(Object^, EventArgs^) {
         OpenFileDialog dialog;
-        dialog.Filter = "Text files (*.txt)|*.txt|All files (*.*)|*.*";
+        dialog.Filter = TextFileFilter;
         dialog.RestoreDirectory = true;
         if (dialog.ShowDialog(this) != DialogResult::OK) {
             return;
         }
 
         try {
-            auto input = File::ReadAllText(dialog.FileName);
-            inputTextBox->Text = input->Replace("\r\n", "\n")
-                                     ->Replace("\r", "\n")
-                                     ->Replace("\n", Environment::NewLine);
+            auto openedText = File::ReadAllText(dialog.FileName)->Replace("\r\n", "\n")
+                                                               ->Replace("\r", "\n");
+            displayTextBox->Text = openedText->Replace("\n", Environment::NewLine);
+            inputPath = dialog.FileName;
+            inputText = openedText;
+            resultText = nullptr;
+            calculateMenu->Enabled = true;
+            saveResultsItem->Enabled = false;
         } catch (IOException^ error) {
-            ShowOpenError(error);
+            ShowError("Open File", error->Message);
         } catch (UnauthorizedAccessException^ error) {
-            ShowOpenError(error);
+            ShowError("Open File", error->Message);
         }
     }
 
-    void ShowOpenError(Exception^ error) {
-        MessageBox::Show(this, error->Message, "Open File", MessageBoxButtons::OK,
-                         MessageBoxIcon::Error);
+    void CalculateAverage(Object^, EventArgs^) {
+        Calculate(false);
+    }
+
+    void CalculateMedian(Object^, EventArgs^) {
+        Calculate(true);
+    }
+
+    void Calculate(bool useMedian) {
+        try {
+            auto encodedInput = Encoding::UTF8->GetBytes(inputText);
+            std::string nativeInput(encodedInput->Length, '\0');
+            if (encodedInput->Length > 0) {
+                Marshal::Copy(encodedInput, 0, IntPtr(nativeInput.data()), encodedInput->Length);
+            }
+            std::istringstream records(nativeInput);
+            auto report = makeGradeReport(records, useMedian);
+            if (report.size() > static_cast<std::size_t>(Int32::MaxValue)) {
+                throw std::length_error("The grade report is too large to display.");
+            }
+            auto encodedReport = gcnew array<Byte>(static_cast<int>(report.size()));
+            Marshal::Copy(IntPtr(report.data()), encodedReport, 0, encodedReport->Length);
+            auto formattedReport = Encoding::UTF8->GetString(encodedReport)
+                                                   ->Replace("\n", Environment::NewLine);
+            displayTextBox->Text = formattedReport;
+            resultText = formattedReport;
+            saveResultsItem->Enabled = true;
+        } catch (const std::exception& error) {
+            ShowError("Calculate Grades", gcnew String(error.what()));
+        }
+    }
+
+    void SaveResults(Object^, EventArgs^) {
+        SaveFileDialog dialog;
+        dialog.Filter = TextFileFilter;
+        dialog.DefaultExt = "txt";
+        dialog.RestoreDirectory = true;
+        if (dialog.ShowDialog(this) != DialogResult::OK) {
+            return;
+        }
+
+        try {
+            auto destination = Path::GetFullPath(dialog.FileName);
+            if (String::Equals(destination, Path::GetFullPath(inputPath),
+                               StringComparison::OrdinalIgnoreCase)) {
+                ShowError("Save Results", "Choose a different file for the results.");
+                return;
+            }
+            WriteResults(destination);
+        } catch (IOException^ error) {
+            ShowError("Save Results", error->Message);
+        } catch (UnauthorizedAccessException^ error) {
+            ShowError("Save Results", error->Message);
+        }
+    }
+
+    void WriteResults(String^ destination) {
+        bool overwrite = File::Exists(destination);
+        auto temporary = Path::Combine(Path::GetDirectoryName(destination), Path::GetRandomFileName());
+        auto stream = File::Open(temporary, FileMode::CreateNew, FileAccess::Write, FileShare::None);
+        try {
+            {
+                StreamWriter writer(stream);
+                writer.Write(resultText);
+            }
+            if (overwrite) {
+                File::Replace(temporary, destination, nullptr);
+            } else {
+                File::Move(temporary, destination);
+            }
+        } finally {
+            delete stream;
+            File::Delete(temporary);
+        }
+    }
+
+    void ShowError(String^ title, String^ message) {
+        MessageBox::Show(this, message, title, MessageBoxButtons::OK, MessageBoxIcon::Error);
     }
 
     void Exit(Object^, EventArgs^) {
