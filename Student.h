@@ -37,10 +37,13 @@ public:
     int getExam() const;
 };
 
+enum class StudentOrder { Input, Name, Surname };
+
 extern const char studentResultHeader[];
 
 bool parseStudentRecord(const std::string& line, std::size_t lineNumber, Student& student);
 void writeStudentResult(std::ostream& output, const Student& student, bool useMedian);
-std::string makeGradeReport(std::istream& input, bool useMedian);
+std::string makeGradeReport(std::istream& input, bool useMedian,
+                            StudentOrder order = StudentOrder::Input);
 
 #endif

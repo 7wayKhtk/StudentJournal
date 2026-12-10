@@ -2,7 +2,7 @@ CXX ?= g++
 CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra -pedantic
 PYTHON ?= python3
 
-student_grade_calculator: main.cpp Student.cpp Student.h
+student_grade_calculator: main.cpp Student.cpp Student.h StudentSort.h
 	$(CXX) $(CXXFLAGS) main.cpp Student.cpp -o $@
 
 .PHONY: test clean

@@ -1,4 +1,5 @@
 #include "Student.h"
+#include "StudentSort.h"
 #include <algorithm>
 #include <chrono>
 #include <cstdlib>
@@ -102,20 +103,6 @@ Container readStudents(const string& filename) {
 }
 
 template <typename Container>
-void sortStudents(Container& students, int choice) {
-    auto compare = [choice](const Student& a, const Student& b) {
-        if (choice == 1) {
-            if (a.getName() != b.getName()) return a.getName() < b.getName();
-            return a.getSurname() < b.getSurname();
-        }
-        if (a.getSurname() != b.getSurname()) return a.getSurname() < b.getSurname();
-        return a.getName() < b.getName();
-    };
-    if constexpr (is_same_v<Container, list<Student>>) students.sort(compare);
-    else sort(students.begin(), students.end(), compare);
-}
-
-template <typename Container>
 void splitStudents(Container& students, Container& passed, Container& failed,
                    int strategy, bool median, const string& implementation) {
     if (implementation == "algorithms") {
@@ -186,7 +173,7 @@ void benchmark(const string& filename, const string& container, int strategy, in
     Container students = readStudents<Container>(filename);
     const auto t1 = Clock::now();
     const auto count = students.size();
-    sortStudents(students, sortChoice);
+    sortStudents(students, sortChoice == 1 ? StudentOrder::Name : StudentOrder::Surname);
     const auto t2 = Clock::now();
     Container passed, failed;
     splitStudents(students, passed, failed, strategy, median, implementation);

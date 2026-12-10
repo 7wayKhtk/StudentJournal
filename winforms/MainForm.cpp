@@ -42,6 +42,12 @@ public:
         medianItem->Click += gcnew EventHandler(this, &MainForm::CalculateMedian);
         calculateMenu->DropDownItems->Add(medianItem);
 
+        auto sortMenu = gcnew ToolStripMenuItem("&Sort");
+        selectedSortItem = AddSortOption(sortMenu, "&Input Order", static_cast<int>(StudentOrder::Input));
+        selectedSortItem->Checked = true;
+        AddSortOption(sortMenu, "&Name", static_cast<int>(StudentOrder::Name));
+        AddSortOption(sortMenu, "&Surname", static_cast<int>(StudentOrder::Surname));
+
         auto helpMenu = gcnew ToolStripMenuItem("&Help");
         auto aboutItem = gcnew ToolStripMenuItem("&About");
         aboutItem->Click += gcnew EventHandler(this, &MainForm::ShowAbout);
@@ -49,6 +55,7 @@ public:
 
         menu->Items->Add(fileMenu);
         menu->Items->Add(calculateMenu);
+        menu->Items->Add(sortMenu);
         menu->Items->Add(helpMenu);
 
         displayTextBox = gcnew TextBox();
@@ -68,9 +75,29 @@ private:
     ToolStripMenuItem^ calculateMenu;
     ToolStripMenuItem^ saveInputItem;
     ToolStripMenuItem^ saveResultsItem;
+    ToolStripMenuItem^ selectedSortItem;
     String^ inputPath;
     String^ inputText;
     String^ resultText;
+    bool lastUseMedian;
+
+    ToolStripMenuItem^ AddSortOption(ToolStripMenuItem^ menu, String^ label, int order) {
+        auto item = gcnew ToolStripMenuItem(label);
+        item->Tag = order;
+        item->Click += gcnew EventHandler(this, &MainForm::SelectSortOrder);
+        menu->DropDownItems->Add(item);
+        return item;
+    }
+
+    void SelectSortOrder(Object^ sender, EventArgs^) {
+        auto option = safe_cast<ToolStripMenuItem^>(sender);
+        if (option == selectedSortItem) return;
+        if (resultText != nullptr && !Calculate(lastUseMedian, option)) return;
+
+        selectedSortItem->Checked = false;
+        option->Checked = true;
+        selectedSortItem = option;
+    }
 
     void OpenInputFile(Object^, EventArgs^) {
         OpenFileDialog dialog;
@@ -98,14 +125,14 @@ private:
     }
 
     void CalculateAverage(Object^, EventArgs^) {
-        Calculate(false);
+        Calculate(false, selectedSortItem);
     }
 
     void CalculateMedian(Object^, EventArgs^) {
-        Calculate(true);
+        Calculate(true, selectedSortItem);
     }
 
-    void Calculate(bool useMedian) {
+    bool Calculate(bool useMedian, ToolStripMenuItem^ sortOption) {
         try {
             auto encodedInput = Encoding::UTF8->GetBytes(inputText);
             std::string nativeInput(encodedInput->Length, '\0');
@@ -113,7 +140,8 @@ private:
                 Marshal::Copy(encodedInput, 0, IntPtr(nativeInput.data()), encodedInput->Length);
             }
             std::istringstream records(nativeInput);
-            auto report = makeGradeReport(records, useMedian);
+            const auto order = static_cast<StudentOrder>(safe_cast<int>(sortOption->Tag));
+            auto report = makeGradeReport(records, useMedian, order);
             if (report.size() > static_cast<std::size_t>(Int32::MaxValue)) {
                 throw std::length_error("The grade report is too large to display.");
             }
@@ -123,9 +151,12 @@ private:
                                                    ->Replace("\n", Environment::NewLine);
             displayTextBox->Text = formattedReport;
             resultText = formattedReport;
+            lastUseMedian = useMedian;
             saveResultsItem->Enabled = true;
+            return true;
         } catch (const std::exception& error) {
             ShowError("Calculate Grades", gcnew String(error.what()));
+            return false;
         }
     }
 

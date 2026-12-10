@@ -1,4 +1,5 @@
 #include "Student.h"
+#include "StudentSort.h"
 #include <algorithm>
 #include <cstdlib>
 #include <iomanip>
@@ -132,18 +133,25 @@ void writeStudentResult(std::ostream& output, const Student& student, bool useMe
            << student.calculateFinalGrade(useMedian) << '\n';
 }
 
-std::string makeGradeReport(std::istream& input, bool useMedian) {
+std::string makeGradeReport(std::istream& input, bool useMedian, StudentOrder order) {
     std::ostringstream report;
     report << studentResultHeader;
+    std::vector<Student> students;
     Student student;
     std::string line;
     std::size_t lineNumber = 0;
     while (std::getline(input, line)) {
         ++lineNumber;
-        if (parseStudentRecord(line, lineNumber, student))
+        if (!parseStudentRecord(line, lineNumber, student)) continue;
+        if (order == StudentOrder::Input)
             writeStudentResult(report, student, useMedian);
+        else
+            students.push_back(student);
     }
     if (input.bad()) throw std::runtime_error("Error reading student data.");
+    sortStudents(students, order);
+    for (const Student& sortedStudent : students)
+        writeStudentResult(report, sortedStudent, useMedian);
     if (!report) throw std::runtime_error("Error preparing student results.");
     return report.str();
 }
