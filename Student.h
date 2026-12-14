@@ -38,12 +38,19 @@ public:
 };
 
 enum class StudentOrder { Input, Name, Surname };
+enum class StudentGroup { All, Passed, Failed };
+
+inline StudentGroup gradeGroup(double grade) {
+    return grade >= 5.0 ? StudentGroup::Passed : StudentGroup::Failed;
+}
 
 extern const char studentResultHeader[];
 
 bool parseStudentRecord(const std::string& line, std::size_t lineNumber, Student& student);
-void writeStudentResult(std::ostream& output, const Student& student, bool useMedian);
+void writeStudentResult(std::ostream& output, const Student& student, bool useMedian,
+                        StudentGroup group = StudentGroup::All);
 std::string makeGradeReport(std::istream& input, bool useMedian,
-                            StudentOrder order = StudentOrder::Input);
+                            StudentOrder order = StudentOrder::Input,
+                            StudentGroup group = StudentGroup::All);
 
 #endif

@@ -105,10 +105,10 @@ Container readStudents(const string& filename) {
 template <typename Container>
 void splitStudents(Container& students, Container& passed, Container& failed,
                    int strategy, bool median, const string& implementation) {
+    auto isPassed = [median](const Student& student) {
+        return gradeGroup(student.calculateFinalGrade(median)) == StudentGroup::Passed;
+    };
     if (implementation == "algorithms") {
-        auto isPassed = [median](const Student& student) {
-            return student.calculateFinalGrade(median) >= 5.0;
-        };
         if (strategy == 1) {
             copy_if(students.begin(), students.end(), back_inserter(passed), isPassed);
             remove_copy_if(students.begin(), students.end(), back_inserter(failed), isPassed);
@@ -139,13 +139,13 @@ void splitStudents(Container& students, Container& passed, Container& failed,
     if (implementation != "baseline") throw runtime_error("Implementation must be baseline or algorithms");
     if (strategy == 1) {
         for (const Student& student : students) {
-            if (student.calculateFinalGrade(median) >= 5.0) passed.push_back(student);
+            if (isPassed(student)) passed.push_back(student);
             else failed.push_back(student);
         }
     } else {
         auto destination = students.begin();
         for (auto current = students.begin(); current != students.end(); ++current) {
-            if (current->calculateFinalGrade(median) < 5.0) failed.push_back(*current);
+            if (!isPassed(*current)) failed.push_back(*current);
             else {
                 if (destination != current) *destination = *current;
                 ++destination;

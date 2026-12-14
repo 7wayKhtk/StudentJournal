@@ -9,6 +9,10 @@ else()
 endif()
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(grade_report_tests tests/grade_reports.cpp Student.cpp)
+    target_compile_features(grade_report_tests PRIVATE cxx_std_17)
+    add_test(NAME grade_report_tests COMMAND grade_report_tests)
+
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_FOUND)
         add_test(NAME grade_calculator_checks

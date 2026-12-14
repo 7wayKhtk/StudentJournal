@@ -128,12 +128,15 @@ bool parseStudentRecord(const std::string& line, std::size_t lineNumber, Student
     return true;
 }
 
-void writeStudentResult(std::ostream& output, const Student& student, bool useMedian) {
-    output << student << ' ' << std::fixed << std::setprecision(2)
-           << student.calculateFinalGrade(useMedian) << '\n';
+void writeStudentResult(std::ostream& output, const Student& student, bool useMedian,
+                        StudentGroup group) {
+    const double grade = student.calculateFinalGrade(useMedian);
+    if (group != StudentGroup::All && gradeGroup(grade) != group) return;
+    output << student << ' ' << std::fixed << std::setprecision(2) << grade << '\n';
 }
 
-std::string makeGradeReport(std::istream& input, bool useMedian, StudentOrder order) {
+std::string makeGradeReport(std::istream& input, bool useMedian, StudentOrder order,
+                            StudentGroup group) {
     std::ostringstream report;
     report << studentResultHeader;
     std::vector<Student> students;
@@ -144,14 +147,14 @@ std::string makeGradeReport(std::istream& input, bool useMedian, StudentOrder or
         ++lineNumber;
         if (!parseStudentRecord(line, lineNumber, student)) continue;
         if (order == StudentOrder::Input)
-            writeStudentResult(report, student, useMedian);
+            writeStudentResult(report, student, useMedian, group);
         else
             students.push_back(student);
     }
     if (input.bad()) throw std::runtime_error("Error reading student data.");
     sortStudents(students, order);
     for (const Student& sortedStudent : students)
-        writeStudentResult(report, sortedStudent, useMedian);
+        writeStudentResult(report, sortedStudent, useMedian, group);
     if (!report) throw std::runtime_error("Error preparing student results.");
     return report.str();
 }

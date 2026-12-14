@@ -31,7 +31,9 @@ build-winforms\Release\StudentGradeCalculator.WinForms.exe
 
 Choose **File → Open…** and select `students.txt` to view its records in the read-only text box. Canceling the file dialog leaves the current text in place. Open **Help → About** to see the application name and version. Use **File → Exit** to close the window.
 
-Choose **Calculate → Homework Average** or **Calculate → Homework Median** to see each student's final grade. Use **Sort → Name**, **Surname**, or **Input Order** to set the report order. Choose **File → Save Results…** to save the report in the displayed order.
+Choose **Calculate → Homework Average** or **Calculate → Homework Median** to see each student's final grade. Use **Sort → Name**, **Surname**, or **Input Order** to set the report order.
+
+Under **Results**, choose **All Students**, **Passed**, or **Failed**. A student passes when the unrounded grade is at least 5.0. The window title shows the selected group. **File → Save Results…** saves that group in the displayed order. Opening another input file resets the group to **All Students**.
 
 Choose **File → Save Input As…** to save the loaded student records as a separate UTF-8 text file. This command remains available while the grade report is displayed.
 
