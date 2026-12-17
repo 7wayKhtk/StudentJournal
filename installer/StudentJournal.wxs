@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Student Grade Calculator" Language="1033"
+           Version="1.0.0" Manufacturer="VVK"
+           UpgradeCode="EEC6B4B7-7062-40BA-A817-C3C95FCF4F81">
+    <Package InstallerVersion="500" InstallScope="perMachine" Compressed="yes"
+             Manufacturer="Youssef El Qouqi" Description="Student Grade Calculator for VVK" />
+    <MediaTemplate EmbedCab="yes" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version is already installed." />
+
+    <Property Id="USERNAME" Value="Youssef El Qouqi" />
+    <Property Id="COMPANYNAME" Value="VVK" />
+    <Property Id="ARPCONTACT" Value="Youssef El Qouqi" />
+    <Property Id="NETFRAMEWORKRELEASE">
+      <RegistrySearch Id="FrameworkVersion" Root="HKLM"
+                      Key="SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full"
+                      Name="Release" Type="raw" Win64="yes" />
+    </Property>
+    <Condition Message="Install .NET Framework 4.8 or later to run Student Grade Calculator.">
+      Installed OR NETFRAMEWORKRELEASE &gt;= "#528040"
+    </Condition>
+
+    <!-- Install for all users in the required VVK folder. -->
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramMenuFolder" />
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="OrganizationFolder" Name="VVK">
+          <Directory Id="INSTALLFOLDER" Name="Youssef_ElQouqi">
+            <Component Id="Calculator" Guid="*">
+              <File Id="CalculatorExe" Source="build-winforms\Release\StudentGradeCalculator.WinForms.exe"
+                    KeyPath="yes">
+                <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Advertise="yes"
+                          Name="Student Grade Calculator" WorkingDirectory="INSTALLFOLDER" />
+              </File>
+            </Component>
+            <Component Id="Sample" Guid="*">
+              <File Source="students.txt" KeyPath="yes" />
+            </Component>
+
+            <!-- These runtime files let the program run without Visual Studio. -->
+            <Component Id="CppLibrary" Guid="*">
+              <File Source="$(var.CrtDir)\msvcp140.dll" KeyPath="yes" />
+            </Component>
+            <Component Id="CppRuntime" Guid="*">
+              <File Source="$(var.CrtDir)\vcruntime140.dll" KeyPath="yes" />
+            </Component>
+            <Component Id="CppRuntime64" Guid="*">
+              <File Source="$(var.CrtDir)\vcruntime140_1.dll" KeyPath="yes" />
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+    </Directory>
+
+    <Feature Id="Application" Title="Student Grade Calculator" Level="1">
+      <ComponentRef Id="Calculator" />
+      <ComponentRef Id="Sample" />
+      <ComponentRef Id="CppLibrary" />
+      <ComponentRef Id="CppRuntime" />
+      <ComponentRef Id="CppRuntime64" />
+    </Feature>
+  </Product>
+</Wix>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi"
+     xmlns:bal="http://schemas.microsoft.com/wix/BalExtension">
+  <Bundle Name="Student Grade Calculator" Version="1.0.0.0"
+          Manufacturer="VVK" Copyright="Youssef El Qouqi"
+          UpgradeCode="E7CD46B1-C158-4F2D-A346-52F041EA0675">
+    <BootstrapperApplicationRef Id="WixStandardBootstrapperApplication.HyperlinkLicense">
+      <bal:WixStandardBootstrapperApplication LicenseUrl="" SuppressOptionsUI="yes" />
+    </BootstrapperApplicationRef>
+
+    <!-- StudentJournalSetup.exe carries the same MSI that can also be installed directly. -->
+    <Chain>
+      <MsiPackage SourceFile="build-installer\StudentJournal.msi" Compressed="yes" />
+    </Chain>
+  </Bundle>
+</Wix>
