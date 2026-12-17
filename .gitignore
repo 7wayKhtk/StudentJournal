@@ -6,3 +6,5 @@
 /failed*.txt
 /benchmark_results.csv
 /build-*/
+/.vs/
+*.vcxproj.user
