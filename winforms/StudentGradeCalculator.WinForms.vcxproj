@@ -47,6 +47,12 @@
     <Reference Include="System.Windows.Forms" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="ReportText.h" />
+    <ClInclude Include="TextFiles.h" />
+    <ClInclude Include="..\Student.h" />
+    <ClInclude Include="..\StudentSort.h" />
+  </ItemGroup>
+  <ItemGroup>
     <ClCompile Include="MainForm.cpp" />
     <ClCompile Include="..\Student.cpp" />
   </ItemGroup>

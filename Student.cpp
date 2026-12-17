@@ -6,31 +6,16 @@
 #include <sstream>
 #include <stdexcept>
 
-Student::Student()
-    : name(""), surname(""), homework(), exam(0), finalGrade(0.0) {}
-
 Student::Student(const std::string& name, const std::string& surname)
-    : name(name), surname(surname), homework(), exam(0), finalGrade(0.0) {}
-
-Student::Student(const Student& other)
-    : name(other.name), surname(other.surname), homework(other.homework),
-      exam(other.exam), finalGrade(other.finalGrade) {}
-
-Student& Student::operator=(const Student& other) {
-    if (this != &other) {
-        name = other.name;
-        surname = other.surname;
-        homework = other.homework;
-        exam = other.exam;
-        finalGrade = other.finalGrade;
-    }
-    return *this;
-}
-
-Student::~Student() = default;
+    : name(name), surname(surname) {}
 
 double Student::calculateFinalGrade(bool useMedian) const {
-    const double homeworkResult = useMedian ? getHomeworkMedian() : getHomeworkAverage();
+    double homeworkResult;
+    if (useMedian) {
+        homeworkResult = getHomeworkMedian();
+    } else {
+        homeworkResult = getHomeworkAverage();
+    }
     return 0.4 * homeworkResult + 0.6 * exam;
 }
 
@@ -65,7 +50,6 @@ std::istream& operator>>(std::istream& in, Student& student) {
     student.surname = newSurname;
     student.homework = newHomework;
     student.exam = newExam;
-    student.finalGrade = 0.0;
     return in;
 }
 
@@ -78,7 +62,7 @@ std::ostream& operator<<(std::ostream& out, const Student& student) {
 
 std::string Student::getName() const { return name; }
 std::string Student::getSurname() const { return surname; }
-double Student::getFinalGrade() const { return finalGrade; }
+double Student::getFinalGrade() const { return calculateFinalGrade(false); }
 int Student::getExam() const { return exam; }
 
 void Student::generateRandomGrades(int homeworkCount) {
@@ -98,11 +82,12 @@ double Student::getHomeworkAverage() const {
 
 double Student::getHomeworkMedian() const {
     if (homework.empty()) return 0.0;
+    // Sort a copy so the report still shows the grades in their original order.
     std::vector<int> sorted = homework;
     std::sort(sorted.begin(), sorted.end());
-    const std::size_t n = sorted.size();
-    if (n % 2 == 1) return sorted[n / 2];
-    return (sorted[n / 2 - 1] + sorted[n / 2]) / 2.0;
+    const std::size_t middle = sorted.size() / 2;
+    if (sorted.size() % 2 == 1) return sorted[middle];
+    return (sorted[middle - 1] + sorted[middle]) / 2.0;
 }
 
 void Student::addHomeworkGrade(int grade) {
@@ -146,15 +131,18 @@ std::string makeGradeReport(std::istream& input, bool useMedian, StudentOrder or
     while (std::getline(input, line)) {
         ++lineNumber;
         if (!parseStudentRecord(line, lineNumber, student)) continue;
-        if (order == StudentOrder::Input)
+        // Only reports sorted by name or surname need to store all the students.
+        if (order == StudentOrder::Input) {
             writeStudentResult(report, student, useMedian, group);
-        else
+        } else {
             students.push_back(student);
+        }
     }
     if (input.bad()) throw std::runtime_error("Error reading student data.");
     sortStudents(students, order);
-    for (const Student& sortedStudent : students)
+    for (const Student& sortedStudent : students) {
         writeStudentResult(report, sortedStudent, useMedian, group);
+    }
     if (!report) throw std::runtime_error("Error preparing student results.");
     return report.str();
 }

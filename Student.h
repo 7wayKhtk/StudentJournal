@@ -11,15 +11,11 @@ private:
     std::string name;
     std::string surname;
     std::vector<int> homework;
-    int exam;
-    double finalGrade;
+    int exam = 0;
 
 public:
-    Student();
+    Student() = default;
     Student(const std::string& name, const std::string& surname);
-    Student(const Student& other);
-    Student& operator=(const Student& other);
-    ~Student();
 
     friend std::istream& operator>>(std::istream& in, Student& student);
     friend std::ostream& operator<<(std::ostream& out, const Student& student);
